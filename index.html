@@ -1,89 +1,188 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cek Risiko Diabetes (versi mini)</title>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 420px; margin: 24px auto; padding: 0 16px; }
-    label { display: block; margin-top: 12px; font-weight: bold; }
-    input, select, button { width: 100%; padding: 8px; margin-top: 4px; font-size: 16px; box-sizing: border-box; }
-    button { background: #0b6e4f; color: white; border: 0; margin-top: 16px; cursor: pointer; }
-    #hasil { margin-top: 20px; padding: 14px; border-radius: 8px; background: #eef5f1; display: none; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cek risiko diabetes</title>
+<meta name="claude:search" content="Kalkulator web sederhana berbahasa Indonesia. Pengguna mengisi usia, jenis kelamin, tinggi badan, berat badan, hipertensi, penyakit jantung, dan kebiasaan merokok, lalu melihat BMI dan perkiraan kategori risiko diabetes. Tampilan satu kolom yang nyaman di ponsel, mirip alat skrining kesehatan. Disebut juga kalkulator risiko diabetes atau skrining diabetes tanpa tes darah.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+/* Satu kolom: formulir di atas, hasil langsung di bawahnya, catatan metode di akhir. */
+:root{--bg:#f4f6f5;--card:#ffffff;--ink:#16302b;--muted:#5a6d68;--line:#d5dedb;--accent:#0f6b5c;--accent-ink:#ffffff;
+--low:#2e7d4f;--mid:#b26a00;--high:#b3261e;--low-bg:#e5f3ea;--mid-bg:#fbefd9;--high-bg:#fbe5e3;
+--font-body:"Public Sans",system-ui,sans-serif;--font-display:"Fraunces",Georgia,serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a17;--card:#15262297;--card:#152622;--ink:#e4efec;--muted:#9bb0aa;--line:#2a3f3a;--accent:#4fc2ab;--accent-ink:#06201b;
+--low:#6fd08f;--mid:#f0b457;--high:#ff8a80;--low-bg:#173326;--mid-bg:#38290f;--high-bg:#3d1a18;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a17;--card:#152622;--ink:#e4efec;--muted:#9bb0aa;--line:#2a3f3a;--accent:#4fc2ab;--accent-ink:#06201b;
+--low:#6fd08f;--mid:#f0b457;--high:#ff8a80;--low-bg:#173326;--mid-bg:#38290f;--high-bg:#3d1a18;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--font-body)}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font:600 28px/1.15 var(--font-display);margin:8px 0 0;text-wrap:balance}
+h2{font:600 15px/1.3 var(--font-body);margin:0 0 12px;letter-spacing:.01em}
+p{margin:0}
+.lead{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field.full{grid-column:1/-1}
+label,.lbl{font-size:14px;font-weight:500}
+.hint{font-size:13px;color:var(--muted)}
+input[type=number]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;min-height:44px}
+input[type=number]:focus-visible,.seg input:focus-visible+span{outline:3px solid var(--accent);outline-offset:1px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{flex:1 1 0;min-width:0;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:500;font-size:14px}
+.seg input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.err{color:var(--high);font-size:14px;min-height:1.4em;margin-top:10px}
+.result{display:flex;flex-direction:column;gap:14px}
+.band{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border-radius:10px;border-left:6px solid var(--line)}
+.band.low{background:var(--low-bg);border-color:var(--low)}.band.mid{background:var(--mid-bg);border-color:var(--mid)}.band.high{background:var(--high-bg);border-color:var(--high)}
+.band .name{font:600 26px/1.1 var(--font-display)}
+.band.low .name{color:var(--low)}.band.mid .name{color:var(--mid)}.band.high .name{color:var(--high)}
+.band .sub{font-size:13px;color:var(--muted)}
+.pct{font:600 34px/1 var(--font-display);font-variant-numeric:tabular-nums;text-align:right}
+.pct small{display:block;font:400 12px/1.3 var(--font-body);color:var(--muted)}
+.scale{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--low) 0 33.3%,var(--mid) 33.3% 66.6%,var(--high) 66.6% 100%);opacity:.85}
+.scale i{position:absolute;top:-5px;width:4px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.note{font-size:14px;color:var(--muted)}
+.warn{font-size:14px;border:1px dashed var(--line);border-radius:10px;padding:12px}
+details summary{cursor:pointer;font-weight:600;font-size:15px}
+details p,details li{font-size:14px;color:var(--muted);margin-top:8px}
+details ul{padding-left:18px;margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-top:8px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+
+.detail{display:flex;flex-direction:column;gap:12px}
+.blk{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.blk h3{font-size:15px;font-weight:600;margin-bottom:6px}
+.blk p,.blk li{font-size:14px;color:var(--muted);margin-top:6px}
+.blk ul{padding-left:18px;margin:4px 0 0}
+.blk li b,.blk p b{color:var(--ink)}
+@media (max-width:420px){.grid{grid-template-columns:1fr}.field.half{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-  <h2>Cek Risiko Diabetes</h2>
-  <p>Skrining sederhana tanpa tes darah. Bukan diagnosis.</p>
+<main>
+<header>
+<p class="hint">Alat bantu tugas UAS, bukan alat diagnosis</p>
+<h1>Cek risiko diabetes tanpa tes darah</h1>
+<p class="lead">Isi data yang Anda ketahui sendiri. Hasilnya berupa perkiraan kategori risiko, bukan kepastian sakit atau sehat.</p>
+</header>
 
-  <label>Usia (tahun)</label><input id="usia" type="number" value="45">
-  <label>Tinggi (cm)</label><input id="tinggi" type="number" value="160">
-  <label>Berat (kg)</label><input id="berat" type="number" value="62">
-  <label>Jenis kelamin</label>
-  <select id="pria"><option value="0">Perempuan</option><option value="1">Laki-laki</option></select>
-  <label>Hipertensi</label>
-  <select id="ht"><option value="0">Tidak</option><option value="1">Ya</option></select>
-  <label>Penyakit jantung</label>
-  <select id="pj"><option value="0">Tidak</option><option value="1">Ya</option></select>
-  <label>Rokok</label>
-  <select id="rokok"><option value="0">Tidak pernah</option><option value="1">Sudah berhenti</option><option value="2">Masih merokok</option></select>
-  <button onclick="proses()">Hitung</button>
-  <div id="hasil"></div>
+<form id="form" class="card" autocomplete="off">
+<h2>Data Anda</h2>
+<div class="grid">
+<div class="field half"><label for="usia">Usia (tahun)</label><input id="usia" type="number" inputmode="numeric" min="18" max="80" value="45"><span class="hint">18 sampai 80</span></div>
+<div class="field half"><span class="lbl">Jenis kelamin</span>
+<div class="seg" role="radiogroup" aria-label="Jenis kelamin"><label><input id="jk-p" type="radio" name="jk" value="0" checked><span>Perempuan</span></label><label><input id="jk-l" type="radio" name="jk" value="1"><span>Laki-laki</span></label></div></div>
+<div class="field half"><label for="tinggi">Tinggi badan (cm)</label><input id="tinggi" type="number" inputmode="decimal" min="120" max="220" value="160"></div>
+<div class="field half"><label for="berat">Berat badan (kg)</label><input id="berat" type="number" inputmode="decimal" min="30" max="250" value="62"></div>
+<div class="field full"><span class="lbl">Pernah didiagnosis dokter menderita hipertensi?</span>
+<div class="seg" role="radiogroup" aria-label="Hipertensi"><label><input id="ht-0" type="radio" name="ht" value="0" checked><span>Tidak</span></label><label><input id="ht-1" type="radio" name="ht" value="1"><span>Ya</span></label></div></div>
+<div class="field full"><span class="lbl">Pernah didiagnosis dokter menderita penyakit jantung?</span>
+<div class="seg" role="radiogroup" aria-label="Penyakit jantung"><label><input id="pj-0" type="radio" name="pj" value="0" checked><span>Tidak</span></label><label><input id="pj-1" type="radio" name="pj" value="1"><span>Ya</span></label></div></div>
+<div class="field full"><span class="lbl">Kebiasaan merokok</span>
+<div class="seg" role="radiogroup" aria-label="Merokok"><label><input id="rk-0" type="radio" name="rk" value="0" checked><span>Tidak pernah</span></label><label><input id="rk-1" type="radio" name="rk" value="1"><span>Sudah berhenti</span></label><label><input id="rk-2" type="radio" name="rk" value="2"><span>Masih merokok</span></label></div></div>
+</div>
+<p class="err" id="err" role="alert"></p>
+</form>
 
-  <script>
-// Parameter model: hasil pelatihan di Python (Kode 4.21), disalin apa adanya
-const MODEL = {
-  b: -2.82201,
-  coef: {
-    age: 0.87579, bmi: 0.58704, hipertensi: 0.69238, jantung: 0.66577,
-    pria: 0.32179, pernah: 0.04742, aktif: 0.21739
-  },
-  mu: { age: 48.8304, bmi: 28.6271 },   // rata-rata data latih
-  sd: { age: 17.8909, bmi: 5.9534 }    // simpangan baku data latih
-};
+<section class="card result" aria-live="polite" id="hasil">
+<h2>Hasil perkiraan</h2>
+<div class="band" id="band"><div><div class="name" id="kat">-</div><div class="sub" id="katsub"></div></div><div class="pct"><span id="pct">-</span><small>skor model</small></div></div>
+<div><div class="scale"><i id="pin"></i></div><div class="ticks"><span>0%</span><span>5%</span><span>15%</span><span>50%+</span></div></div>
+<div class="stats"><div class="stat"><b id="bmi">-</b><span>BMI (kg/m²)</span></div><div class="stat"><b id="bmik">-</b><span>Kategori BMI menurut WHO</span></div></div>
+<p class="note" id="arti"></p>
+<div class="detail" id="detail"></div>
+<p class="warn">Ini alat skrining awal, bukan diagnosis. Hasil rendah bukan jaminan bebas diabetes, dan hasil tinggi bukan berarti pasti sakit. Saran makan dan gaya hidup di atas bersifat umum, bukan resep pribadi. Konsultasikan dengan dokter atau ahli gizi, terutama bila Anda punya penyakit lain atau sedang minum obat. Diagnosis hanya dapat ditegakkan lewat pemeriksaan gula darah atau HbA1c.</p>
+</section>
 
-// rokok: 0 = tidak pernah, 1 = sudah berhenti, 2 = masih merokok
-function hitungRisiko(usia, tinggiCm, beratKg, hipertensi, jantung, pria, rokok) {
-  const bmi = beratKg / Math.pow(tinggiCm / 100, 2);
-  const bmiPakai = Math.min(50, Math.max(14, bmi));   // batas 14-50, sama seperti saat pelatihan
-  usia = Math.min(usia, 80);                          // data hanya sampai usia 80
+<details class="card">
+<summary>Cara kerja dan keterbatasan</summary>
+<p>Perhitungan memakai regresi logistik yang dilatih pada data dewasa dari dataset Diabetes Prediction (79.444 baris setelah duplikat dihapus). Seluruh perhitungan berjalan di peramban Anda. Tidak ada data yang dikirim ke mana pun.</p>
+<p>Pada 15.889 data uji, model mencapai ROC-AUC 0,795 dan PR-AUC 0,32 (tebakan acak: 0,1057). Artinya model lebih baik dari menebak, tetapi masih lemah. Tabel berikut menunjukkan persentase berlabel diabetes pada data uji untuk tiap kategori.</p>
+<table><thead><tr><th>Kategori</th><th>Skor model</th><th>Berlabel diabetes pada data uji</th></tr></thead>
+<tbody><tr><td>Rendah</td><td>di bawah 5%</td><td>2,2%</td></tr><tr><td>Sedang</td><td>5% sampai 15%</td><td>9,8%</td></tr><tr><td>Tinggi</td><td>15% atau lebih</td><td>26,5%</td></tr></tbody></table>
+<ul><li>Data asli tidak jelas asal pengumpulannya, sehingga belum tentu cocok untuk penduduk Indonesia.</li><li>Model tidak mengenal riwayat keluarga, aktivitas fisik, pola makan, atau lingkar pinggang.</li><li>Usia di atas 80 dihitung sebagai 80 karena data hanya sampai usia itu.</li></ul>
+</details>
+</main>
 
-  const x = {
-    age: (usia - MODEL.mu.age) / MODEL.sd.age,        // standardisasi
-    bmi: (bmiPakai - MODEL.mu.bmi) / MODEL.sd.bmi,
-    hipertensi: hipertensi,
-    jantung: jantung,
-    pria: pria,
-    pernah: rokok === 1 ? 1 : 0,
-    aktif: rokok === 2 ? 1 : 0
-  };
+<script>
+const M={"coef": {"age": 0.87579, "bmi": 0.58704, "hipertensi": 0.69238, "jantung": 0.66577, "pria": 0.32179, "pernah": 0.04742, "aktif": 0.21739, "tanpa_info": 0.0}, "b": -2.82201, "mu": {"age": 48.8304, "bmi": 28.6271}, "sd": {"age": 17.8909, "bmi": 5.9534}};
+const BIN=[2.2,9.8,26.5];
+const $=i=>document.getElementById(i);
+const val=n=>document.querySelector('input[name="'+n+'"]:checked').value;
+function bmiKategori(b){return b<18.5?'Kurus':b<25?'Normal':b<30?'Kelebihan berat':'Obesitas'}
 
-  let z = MODEL.b;                                    // z = b0 + b1*x1 + b2*x2 + ...
-  for (const nama in x) z += MODEL.coef[nama] * x[nama];
-
-  const peluang = 1 / (1 + Math.exp(-z));             // fungsi sigmoid
-  return { bmi: bmi, peluang: peluang };
+function penjelasan(usia,bmi,ht,pj,pria,rk,idx){
+  const f=n=>n.toFixed(1).replace('.',','),B=[];
+  // 1. Arti BMI
+  let bm;
+  if(bmi<18.5)bm='BMI '+f(bmi)+' termasuk <b>kurus</b> (di bawah 18,5). Berat badan kurang tidak menaikkan skor ini, tetapi tetap perlu dijaga lewat asupan gizi yang cukup.';
+  else if(bmi<25)bm='BMI '+f(bmi)+' termasuk <b>normal</b> (18,5 sampai 24,9). Ini kisaran yang paling baik untuk menekan risiko diabetes.'+(bmi>=23?' Perlu diketahui, pada orang Asia risiko metabolik dapat mulai naik di BMI sekitar 23, jadi jangan sampai terus bertambah.':'');
+  else if(bmi<30)bm='BMI '+f(bmi)+' termasuk <b>kelebihan berat badan</b> (25 sampai 29,9). Lemak berlebih, terutama di perut, membuat tubuh kurang peka terhadap insulin sehingga risiko diabetes tipe 2 naik.';
+  else bm='BMI '+f(bmi)+' termasuk <b>obesitas</b> (30 atau lebih). Kondisi ini adalah salah satu faktor risiko diabetes tipe 2 yang paling kuat, karena lemak berlebih membuat tubuh kurang peka terhadap insulin.';
+  B.push(['Arti BMI Anda','<p>'+bm+'</p><p>BMI dihitung dari berat badan (kg) dibagi tinggi badan (m) kuadrat. Angka ini hanya gambaran kasar dan belum membedakan otot dari lemak.</p>']);
+  // 2. Faktor skor
+  const L=[];
+  L.push('<b>Usia '+Math.round(usia)+' tahun:</b> '+(usia>=60?'usia lanjut menaikkan skor cukup besar.':usia>=45?'risiko mulai naik seiring usia, terutama sesudah 45 tahun.':'usia muda menahan skor tetap rendah.'));
+  L.push('<b>BMI:</b> '+(bmi>=25?'di atas normal, ikut menaikkan skor.':bmi>=18.5?'dalam kisaran normal, tidak menaikkan skor.':'di bawah rata-rata data, tidak menaikkan skor.'));
+  L.push('<b>Hipertensi:</b> '+(ht?'ada, menaikkan skor.':'tidak ada.'));
+  L.push('<b>Penyakit jantung:</b> '+(pj?'ada, menaikkan skor.':'tidak ada.'));
+  L.push('<b>Jenis kelamin:</b> '+(pria?'laki-laki memiliki skor sedikit lebih tinggi pada data ini.':'perempuan memiliki skor sedikit lebih rendah pada data ini.'));
+  L.push('<b>Merokok:</b> '+(rk==='2'?'masih merokok, menaikkan skor sedikit dan membahayakan jantung serta pembuluh darah.':rk==='1'?'sudah berhenti, pengaruh pada skor kecil. Pertahankan.':'tidak pernah merokok, tidak menaikkan skor.'));
+  B.push(['Faktor yang dipakai dalam skor Anda','<ul><li>'+L.join('</li><li>')+'</li></ul><p>Skor hanya memakai enam hal di atas. Riwayat keluarga, pola makan, aktivitas fisik, lingkar pinggang, dan kadar gula darah tidak ikut dihitung.</p>']);
+  // 3. Pola makan
+  B.push(['Pola makan yang dianjurkan','<p><b>Kurangi atau batasi:</b></p><ul><li>Minuman manis: teh manis, kopi susu gula, sirup, soda, minuman kemasan.</li><li>Makanan dan jajanan manis: kue, donat, es krim, roti manis, sereal bergula.</li><li>Nasi putih atau mi dalam porsi besar, terutama kalau tidak diimbangi sayur dan lauk.</li><li>Gorengan, makanan bersantan kental, dan makanan cepat saji yang tinggi lemak jenuh.</li><li>Daging olahan seperti sosis, nugget, dan kornet, serta makanan asin atau instan karena garamnya tinggi (penting jika tekanan darah tinggi).</li></ul><p><b>Perbanyak:</b></p><ul><li>Sayur dan buah utuh (bukan jus kemasan), setengah piring makan diisi sayur.</li><li>Sumber karbohidrat berserat: nasi merah atau nasi dengan porsi lebih kecil, ubi, jagung, oat.</li><li>Protein tanpa banyak lemak: ikan, ayam tanpa kulit, telur, tempe, tahu, kacang-kacangan.</li><li>Air putih sebagai minuman utama.</li></ul><p>Makan teratur tiga kali sehari dengan porsi yang wajar membantu menjaga gula darah lebih stabil daripada makan tidak teratur lalu banyak sekaligus.</p>']);
+  // 4. Gaya hidup
+  const G=['Bergerak sedikitnya sekitar 150 menit per minggu, misalnya jalan cepat 30 menit lima kali seminggu. Kurangi duduk terlalu lama.'];
+  if(bmi>=25)G.push('Turunkan berat badan secara bertahap. Penurunan sekitar 5 sampai 7% dari berat sekarang sudah terbukti membantu menurunkan risiko diabetes pada orang berisiko tinggi.');
+  if(rk==='2')G.push('Berhenti merokok. Tanyakan ke puskesmas tentang layanan berhenti merokok.');
+  if(ht)G.push('Kontrol tekanan darah secara rutin dan ikuti anjuran dokter, termasuk membatasi garam.');
+  if(pj)G.push('Tetap kontrol ke dokter jantung. Tanyakan dulu ke dokter sebelum menambah porsi olahraga.');
+  G.push('Tidur cukup, sekitar 7 sampai 8 jam per malam, dan kelola stres.');
+  B.push(['Gaya hidup','<ul><li>'+G.join('</li><li>')+'</li></ul>']);
+  // 5. Pemeriksaan
+  const P=idx===2?'Dengan kategori <b>tinggi</b>, sebaiknya periksakan gula darah puasa dan HbA1c di puskesmas, klinik, atau laboratorium dalam waktu dekat, walau belum ada keluhan.':idx===1?'Dengan kategori <b>sedang</b>, jadwalkan pemeriksaan gula darah dalam beberapa bulan ke depan, lalu ulangi secara berkala.':'Dengan kategori <b>rendah</b>, tetap lakukan pemeriksaan gula darah berkala sesuai anjuran tenaga kesehatan, terutama bila usia di atas 40 tahun.';
+  B.push(['Kapan perlu periksa ke tenaga kesehatan','<p>'+P+'</p><p>Segera periksa bila muncul keluhan seperti sering haus, sering buang air kecil (terutama malam hari), mudah lelah, berat badan turun tanpa sebab, pandangan kabur, atau luka yang lama sembuh.</p>']);
+  $('detail').innerHTML=B.map(b=>'<div class="blk"><h3>'+b[0]+'</h3>'+b[1]+'</div>').join('');
 }
-
-function kategori(peluang) {
-  if (peluang < 0.05) return "Rendah";
-  if (peluang < 0.15) return "Sedang";
-  return "Tinggi";
+function hitung(){
+  const err=$('err');err.textContent='';
+  let usia=parseFloat($('usia').value),t=parseFloat($('tinggi').value),w=parseFloat($('berat').value);
+  if(!(usia>=18)){err.textContent='Isi usia minimal 18 tahun. Model ini dilatih untuk orang dewasa.';return}
+  if(!(t>=120&&t<=220)){err.textContent='Tinggi badan harus antara 120 dan 220 cm.';return}
+  if(!(w>=30&&w<=250)){err.textContent='Berat badan harus antara 30 dan 250 kg.';return}
+  usia=Math.min(usia,80);
+  const bmi=w/Math.pow(t/100,2),bm=Math.min(50,Math.max(14,bmi)),rk=val('rk');
+  const x={age:(usia-M.mu.age)/M.sd.age,bmi:(bm-M.mu.bmi)/M.sd.bmi,hipertensi:+val('ht'),jantung:+val('pj'),pria:+val('jk'),pernah:rk==='1'?1:0,aktif:rk==='2'?1:0,tanpa_info:0};
+  let z=M.b;for(const k in x)z+=M.coef[k]*x[k];
+  const p=1/(1+Math.exp(-z));
+  const idx=p<0.05?0:p<0.15?1:2;
+  const nama=['Rendah','Sedang','Tinggi'][idx],cls=['low','mid','high'][idx];
+  $('band').className='band '+cls;$('kat').textContent=nama;
+  $('katsub').textContent='Kategori risiko';
+  $('pct').textContent=(p*100).toFixed(1).replace('.',',')+'%';
+  const pos=p<0.05?p/0.05*33.3:p<0.15?33.3+(p-0.05)/0.10*33.3:Math.min(100,66.6+(p-0.15)/0.35*33.4);
+  $('pin').style.left=Math.max(1,Math.min(99,pos))+'%';
+  $('bmi').textContent=bmi.toFixed(1).replace('.',',');$('bmik').textContent=bmiKategori(bmi);
+  $('arti').textContent='Pada data uji, dari 100 orang dengan kategori '+nama.toLowerCase()+', sekitar '+String(BIN[idx]).replace('.',',')+' berlabel diabetes. Rata-rata seluruh orang dewasa pada data adalah sekitar 10,6 dari 100.'+(idx===2?' Sebaiknya periksakan gula darah dalam waktu dekat.':idx===1?' Pertimbangkan pemeriksaan gula darah saat ada kesempatan.':' Tetap jaga berat badan dan periksa berkala sesuai anjuran tenaga kesehatan.');
+  penjelasan(usia,bmi,+val('ht'),+val('pj'),+val('jk'),rk,idx);
 }
-
-    function proses() {
-      const v = id => Number(document.getElementById(id).value);
-      const usia = v("usia"), tinggi = v("tinggi"), berat = v("berat");
-      const kotak = document.getElementById("hasil");
-      kotak.style.display = "block";
-      if (usia < 18 || tinggi < 120 || tinggi > 220 || berat < 30 || berat > 250) {
-        kotak.textContent = "Periksa isian: usia minimal 18, tinggi 120-220 cm, berat 30-250 kg.";
-        return;
-      }
-      const r = hitungRisiko(usia, tinggi, berat, v("ht"), v("pj"), v("pria"), v("rokok"));
-      kotak.innerHTML = "BMI: <b>" + r.bmi.toFixed(1) + "</b><br>Perkiraan peluang: <b>" +
-        (r.peluang * 100).toFixed(1) + "%</b><br>Kategori: <b>" + kategori(r.peluang) + "</b>";
-    }
-  </script>
+document.getElementById('form').addEventListener('input',hitung);
+document.getElementById('form').addEventListener('submit',e=>e.preventDefault());
+hitung();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
