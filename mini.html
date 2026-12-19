@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cek Risiko Diabetes (versi mini)</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 420px; margin: 24px auto; padding: 0 16px; }
+    label { display: block; margin-top: 12px; font-weight: bold; }
+    input, select, button { width: 100%; padding: 8px; margin-top: 4px; font-size: 16px; box-sizing: border-box; }
+    button { background: #0b6e4f; color: white; border: 0; margin-top: 16px; cursor: pointer; }
+    #hasil { margin-top: 20px; padding: 14px; border-radius: 8px; background: #eef5f1; display: none; }
+  </style>
+</head>
+<body>
+  <h2>Cek Risiko Diabetes</h2>
+  <p>Skrining sederhana tanpa tes darah. Bukan diagnosis.</p>
+
+  <label>Usia (tahun)</label><input id="usia" type="number" value="45">
+  <label>Tinggi (cm)</label><input id="tinggi" type="number" value="160">
+  <label>Berat (kg)</label><input id="berat" type="number" value="62">
+  <label>Jenis kelamin</label>
+  <select id="pria"><option value="0">Perempuan</option><option value="1">Laki-laki</option></select>
+  <label>Hipertensi</label>
+  <select id="ht"><option value="0">Tidak</option><option value="1">Ya</option></select>
+  <label>Penyakit jantung</label>
+  <select id="pj"><option value="0">Tidak</option><option value="1">Ya</option></select>
+  <label>Rokok</label>
+  <select id="rokok"><option value="0">Tidak pernah</option><option value="1">Sudah berhenti</option><option value="2">Masih merokok</option></select>
+  <button onclick="proses()">Hitung</button>
+  <div id="hasil"></div>
+
+  <script>
+// Parameter model: hasil pelatihan di Python (Kode 4.21), disalin apa adanya
+const MODEL = {
+  b: -2.82201,
+  coef: {
+    age: 0.87579, bmi: 0.58704, hipertensi: 0.69238, jantung: 0.66577,
+    pria: 0.32179, pernah: 0.04742, aktif: 0.21739
+  },
+  mu: { age: 48.8304, bmi: 28.6271 },   // rata-rata data latih
+  sd: { age: 17.8909, bmi: 5.9534 }    // simpangan baku data latih
+};
+
+// rokok: 0 = tidak pernah, 1 = sudah berhenti, 2 = masih merokok
+function hitungRisiko(usia, tinggiCm, beratKg, hipertensi, jantung, pria, rokok) {
+  const bmi = beratKg / Math.pow(tinggiCm / 100, 2);
+  const bmiPakai = Math.min(50, Math.max(14, bmi));   // batas 14-50, sama seperti saat pelatihan
+  usia = Math.min(usia, 80);                          // data hanya sampai usia 80
+
+  const x = {
+    age: (usia - MODEL.mu.age) / MODEL.sd.age,        // standardisasi
+    bmi: (bmiPakai - MODEL.mu.bmi) / MODEL.sd.bmi,
+    hipertensi: hipertensi,
+    jantung: jantung,
+    pria: pria,
+    pernah: rokok === 1 ? 1 : 0,
+    aktif: rokok === 2 ? 1 : 0
+  };
+
+  let z = MODEL.b;                                    // z = b0 + b1*x1 + b2*x2 + ...
+  for (const nama in x) z += MODEL.coef[nama] * x[nama];
+
+  const peluang = 1 / (1 + Math.exp(-z));             // fungsi sigmoid
+  return { bmi: bmi, peluang: peluang };
+}
+
+function kategori(peluang) {
+  if (peluang < 0.05) return "Rendah";
+  if (peluang < 0.15) return "Sedang";
+  return "Tinggi";
+}
+
+    function proses() {
+      const v = id => Number(document.getElementById(id).value);
+      const usia = v("usia"), tinggi = v("tinggi"), berat = v("berat");
+      const kotak = document.getElementById("hasil");
+      kotak.style.display = "block";
+      if (usia < 18 || tinggi < 120 || tinggi > 220 || berat < 30 || berat > 250) {
+        kotak.textContent = "Periksa isian: usia minimal 18, tinggi 120-220 cm, berat 30-250 kg.";
+        return;
+      }
+      const r = hitungRisiko(usia, tinggi, berat, v("ht"), v("pj"), v("pria"), v("rokok"));
+      kotak.innerHTML = "BMI: <b>" + r.bmi.toFixed(1) + "</b><br>Perkiraan peluang: <b>" +
+        (r.peluang * 100).toFixed(1) + "%</b><br>Kategori: <b>" + kategori(r.peluang) + "</b>";
+    }
+  </script>
+</body>
+</html>
